@@ -1,0 +1,86 @@
+# Inactive reference workflow. Keep outside .github/workflows.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Rust ${{ matrix.rust }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
+        rust: [stable]
+        include:
+          - os: ubuntu-latest
+            rust: 1.99.0
+          - os: windows-latest
+            rust: 1.99.0
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal --component rustfmt,clippy
+      - run: rustc +${{ matrix.rust }} -vV
+      - if: matrix.rust == 'stable'
+        run: cargo +stable fmt --all -- --check
+      - run: cargo +${{ matrix.rust }} clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo +${{ matrix.rust }} test --locked --no-default-features
+      - run: cargo +${{ matrix.rust }} test --locked --all-features
+      - run: cargo +${{ matrix.rust }} doc --locked --all-features --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - run: cargo +${{ matrix.rust }} run --locked --example core
+      - run: cargo +${{ matrix.rust }} run --locked --example localized_errors
+      - run: cargo +${{ matrix.rust }} run --locked --features laravel --example laravel_validation
+      - run: cargo +${{ matrix.rust }} run --locked --features laravel --example laravel_registry
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable package --locked
+      - run: cargo +stable package --locked --all-features
+      - run: cargo +stable publish --locked --all-features --dry-run
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable install cargo-deny --version 0.22.3 --locked
+      - run: cargo deny --all-features check advisories licenses sources
+      - run: cargo deny --manifest-path fuzz/Cargo.toml check advisories licenses sources
+
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - run: cargo +stable fmt --manifest-path fuzz/Cargo.toml -- --check
+      - run: rustup toolchain install nightly-2026-12-17 --profile minimal
+      - run: cargo +stable install cargo-fuzz --version 0.13.2 --locked
+      - run: cargo +nightly-2026-12-17 fetch --locked --manifest-path fuzz/Cargo.toml
+      - run: mkdir -p fuzz/corpus/identifiers
+      - run: cargo +nightly-2026-12-17 fuzz run identifiers fuzz/corpus/identifiers fuzz/seeds -- -runs=100000 -max_len=8192 -seed=24601
+        env:
+          CARGO_NET_OFFLINE: "true"
+      - run: git diff --exit-code -- fuzz/Cargo.lock

@@ -1,0 +1,23 @@
+[package]
+name = "laravel-rust-iran-validator-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+laravel-rust-iran-validator = { path = "..", default-features = false }
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "identifiers"
+path = "fuzz_targets/identifiers.rs"
+test = false
+doc = false
+bench = false

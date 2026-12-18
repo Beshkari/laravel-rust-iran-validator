@@ -1,0 +1,47 @@
+[package]
+name = "laravel-rust-iran-validator"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Typed Iranian identifier validation with optional Laravel Rust integration"
+license = "MIT"
+readme = "README.md"
+documentation = "https://docs.rs/laravel-rust-iran-validator"
+keywords = ["iran", "validation", "laravel", "sheba", "persian"]
+categories = ["localization", "value-formatting"]
+exclude = ["/.github", "/fuzz", "/deny.toml"]
+
+[features]
+default = []
+laravel = ["dep:laravel"]
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "~0.4.0", default-features = false, optional = true }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[package.metadata.docs.rs]
+all-features = true
+
+[[test]]
+name = "laravel"
+required-features = ["laravel"]
+
+[[test]]
+name = "laravel_policies"
+required-features = ["laravel"]
+
+[[example]]
+name = "laravel_validation"
+required-features = ["laravel"]
+
+[[example]]
+name = "laravel_registry"
+required-features = ["laravel"]
+
+[[bench]]
+name = "validators"
+harness = false

@@ -1,0 +1,12 @@
+[advisories]
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+
+[licenses]
+include-build = true
+allow = ["Apache-2.0", "MIT"]
+exceptions = [{ crate = "libfuzzer-sys", allow = ["NCSA"] }]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
